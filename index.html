@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ระบบบันทึกค่าจ้าง</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  body { font-family: 'Sarabun', sans-serif; }
+</style>
+</head>
+<body class="bg-blue-50">
+
+<!-- Header -->
+<div class="max-w-6xl mx-auto p-6">
+  <div class="bg-white shadow rounded-lg p-6 text-center">
+    <h1 class="text-2xl font-bold text-gray-800 mb-2">ระบบบันทึกค่าจ้าง</h1>
+    <p class="text-gray-600">จัดการการบันทึกและสรุปค่าจ้างที่ทำงาน</p>
+    <div class="mt-3">
+      <span class="bg-green-100 text-green-700 px-4 py-2 rounded-full text-sm">💾 ข้อมูลบันทึกในเครื่องอัตโนมัติ</span>
+    </div>
+  </div>
+</div>
+
+<div class="max-w-6xl mx-auto grid md:grid-cols-2 gap-6 p-6">
+  <!-- ฟอร์มบันทึกการทำงาน -->
+  <div class="bg-white shadow rounded-lg p-6">
+    <h2 class="text-lg font-semibold mb-4">บันทึกการทำงาน</h2>
+    <label class="block mb-2">เลือกพนักงาน</label>
+    <select id="employeeSelect" class="w-full border rounded px-3 py-2 mb-4">
+      <option value="">เลือกพนักงาน</option>
+      <option value="มาย">มาย</option>
+      <option value="ฮาฟิก">ฮาฟิก</option>
+      <option value="น้องแดง">น้องแดง</option>
+      <option value="อัสมา">อัสมา</option>
+    </select>
+
+    <label class="block mb-2">ประเภทงาน</label>
+    <select id="jobTypeSelect" class="w-full border rounded px-3 py-2 mb-4">
+      <option value="">เลือกประเภทงาน</option>
+      <option value="อบ-เม็ดดี" data-rate="20" data-unit="ถาด">อบ - เม็ดดี (20 บาท/ถาด)</option>
+      <option value="อบ-เม็ดหัก" data-rate="20" data-unit="ถาด">อบ - เม็ดหัก (20 บาท/ถาด)</option>
+      <option value="อบ-เม็ดซีก" data-rate="20" data-unit="ถาด">อบ - เม็ดซีก (20 บาท/ถาด)</option>
+      <option value="อุ่น-เม็ดหัก" data-rate="10" data-unit="ถาด">อุ่น - เม็ดหัก (10 บาท/ถาด)</option>
+      <option value="อุ่น-เม็ดซีก" data-rate="10" data-unit="ถาด">อุ่น - เม็ดซีก (10 บาท/ถาด)</option>
+      <option value="เลือก" data-rate="2" data-unit="กก.">เลือก (2 บาท/กก.)</option>
+      <option value="เลือก-พิเศษ" data-rate="3" data-unit="กก.">เลือก - พิเศษ (3 บาท/กก.)</option>
+    </select>
+
+    <label class="block mb-2">จำนวน</label>
+    <input type="number" id="quantityInput" class="w-full border rounded px-3 py-2 mb-4" placeholder="กรอกจำนวน">
+
+    <label class="block mb-2">วันที่ทำงาน</label>
+    <input type="date" id="dateInput" class="w-full border rounded px-3 py-2 mb-4">
+
+    <button onclick="addWorkRecord()" class="w-full bg-blue-600 text-white py-2 rounded">เพิ่มรายการ</button>
+  </div>
+
+  <!-- สรุปค่าจ้างรายวัน -->
+  <div class="bg-white shadow rounded-lg p-6">
+    <h2 class="text-lg font-semibold mb-4">สรุปค่าจ้างรายวัน</h2>
+    <input type="date" id="filterDate" onchange="filterByDate()" class="w-full border rounded px-3 py-2 mb-4">
+    <div id="summaryList" class="mb-4 text-sm"></div>
+    <div id="totalSummary" class="bg-green-500 text-white text-center py-3 rounded font-bold hidden"></div>
+  </div>
+</div>
+
+<!-- รายงานแยกตามพนักงาน -->
+<div class="max-w-6xl mx-auto bg-white shadow rounded-lg p-6 mt-6">
+  <h2 class="text-lg font-semibold mb-4">รายงานแยกตามพนักงาน</h2>
+  <select id="employeeFilter" onchange="filterByEmployee()" class="border rounded px-3 py-2 mb-4">
+    <option value="">ทุกคน</option>
+    <option value="มาย">มาย</option>
+    <option value="ฮาฟิก">ฮาฟิก</option>
+    <option value="น้องแดง">น้องแดง</option>
+    <option value="อัสมา">อัสมา</option>
+  </select>
+  <div id="employeeReport" class="grid md:grid-cols-4 gap-4 text-sm"></div>
+</div>
+
+<!-- รายการทั้งหมด -->
+<div class="max-w-6xl mx-auto bg-white shadow rounded-lg p-6 mt-6">
+  <h2 class="text-lg font-semibold mb-4">รายการทั้งหมด</h2>
+  <div class="overflow-x-auto">
+    <table class="w-full text-sm border">
+      <thead class="bg-gray-100">
+        <tr>
+          <th class="p-2 border">วันที่</th>
+          <th class="p-2 border">พนักงาน</th>
+          <th class="p-2 border">ประเภทงาน</th>
+          <th class="p-2 border">จำนวน</th>
+          <th class="p-2 border">อัตรา</th>
+          <th class="p-2 border">ค่าจ้าง</th>
+          <th class="p-2 border">ลบ</th>
+        </tr>
+      </thead>
+      <tbody id="workRecordsTable"></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+let workRecords = JSON.parse(localStorage.getItem('workRecords')) || [];
+
+function saveData() {
+  localStorage.setItem('workRecords', JSON.stringify(workRecords));
+}
+
+function addWorkRecord() {
+  const emp = document.getElementById('employeeSelect').value;
+  const job = document.getElementById('jobTypeSelect');
+  const jobName = job.value;
+  const rate = parseFloat(job.selectedOptions[0].dataset.rate || 0);
+  const unit = job.selectedOptions[0].dataset.unit || '';
+  const qty = parseFloat(document.getElementById('quantityInput').value);
+  const date = document.getElementById('dateInput').value;
+
+  if (!emp || !jobName || !qty || !date) {
+    alert('กรุณากรอกข้อมูลให้ครบ');
+    return;
+  }
+
+  const wage = qty * rate;
+  workRecords.push({id: Date.now(), date, emp, jobName, qty, rate, unit, wage});
+  saveData();
+  displayTable();
+  filterByDate();
+  filterByEmployee();
+}
+
+function displayTable() {
+  const table = document.getElementById('workRecordsTable');
+  if (workRecords.length === 0) {
+    table.innerHTML = '<tr><td colspan="7" class="text-center p-4">ไม่มีข้อมูล</td></tr>';
+    return;
+  }
+  table.innerHTML = workRecords.map(r => `
+    <tr>
+      <td class="border p-1">${r.date}</td>
+      <td class="border p-1">${r.emp}</td>
+      <td class="border p-1">${r.jobName}</td>
+      <td class="border p-1">${r.qty} ${r.unit}</td>
+      <td class="border p-1">${r.rate}</td>
+      <td class="border p-1">${r.wage}</td>
+      <td class="border p-1 text-center">
+        <button onclick="deleteRecord(${r.id})" class="bg-red-500 text-white px-2 py-1 rounded">ลบ</button>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function deleteRecord(id) {
+  if (confirm('ลบรายการนี้หรือไม่?')) {
+    workRecords = workRecords.filter(r => r.id !== id);
+    saveData();
+    displayTable();
+    filterByDate();
+    filterByEmployee();
+  }
+}
+
+function filterByDate() {
+  const date = document.getElementById('filterDate').value;
+  const list = document.getElementById('summaryList');
+  const totalDiv = document.getElementById('totalSummary');
+  const filtered = workRecords.filter(r => r.date === date);
+  if (filtered.length === 0) {
+    list.innerHTML = '<p>ไม่มีข้อมูล</p>';
+    totalDiv.classList.add('hidden');
+    return;
+  }
+  let total = 0;
+  list.innerHTML = filtered.map(r => {
+    total += r.wage;
+    return `<div class="flex justify-between border-b py-1"><span>${r.emp} - ${r.jobName}</span><span>${r.wage} บาท</span></div>`;
+  }).join('');
+  totalDiv.textContent = `รวมค่าจ้างทั้งหมด ${total} บาท`;
+  totalDiv.classList.remove('hidden');
+}
+
+function filterByEmployee() {
+  const emp = document.getElementById('employeeFilter').value;
+  const report = document.getElementById('employeeReport');
+  const employees = ['มาย','ฮาฟิก','น้องแดง','อัสมา'];
+  let html = '';
+  employees.forEach(e => {
+    if (emp && e !== emp) return;
+    const records = workRecords.filter(r => r.emp === e);
+    const sum = records.reduce((a,b) => a+b.wage, 0);
+    html += `<div class="bg-pink-50 p-3 rounded border">
+      <div class="font-semibold">${e}</div>
+      <div>รวมค่าจ้าง: ${sum} บาท</div>
+      <div>จำนวนงาน: ${records.length} รายการ</div>
+    </div>`;
+  });
+  report.innerHTML = html || '<p>ไม่มีข้อมูล</p>';
+}
+
+// ตั้งค่าเริ่มต้น
+document.getElementById('dateInput').value = new Date().toISOString().split('T')[0];
+document.getElementById('filterDate').value = new Date().toISOString().split('T')[0];
+displayTable();
+filterByDate();
+filterByEmployee();
+</script>
+
+</body>
+</html>
